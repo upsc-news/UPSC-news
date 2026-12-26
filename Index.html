@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>UPSC Daily Newspaper Consolidator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --font-size: 15px;
+    }
+    [data-theme="sepia"] {
+      --bg: #f4ecd8;
+      --surface: #fbf6e9;
+      --surface-2: #ede2c6;
+      --text: #2c2416;
+      --muted: #5c4e35;
+      --border: #dfd1b0;
+      --accent: #9a3412;
+      --accent-soft: #f5e6d3;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #273449;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Tamil", sans-serif;
+      font-size: var(--font-size);
+      line-height: 1.55;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    /* Slim Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 6px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .date-select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      max-width: 145px;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tg-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      margin-left: 3px;
+    }
+    .tg-dot.connected { background: #22c55e; }
+
+    /* Wrapped 7-Tab Pill Grid (Zero Horizontal Scroll) */
+    .tabs-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-pill {
+      flex: 1 1 auto;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Search & Filter Bar */
+    .filter-bar {
+      padding: 8px 10px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .gs-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Main Content Container */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 10px 10px 90px;
+    }
+    .thesis-box {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+    }
+    .thesis-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card.revised {
+      opacity: 0.72;
+      border-left: 4px solid var(--green);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.35;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .badge.rec { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .badge.nonrec { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+
+    .section-box {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      font-size: 13.5px;
+    }
+    .section-box.hooks {
+      background: #fefce8;
+      color: #422006;
+      border: 1px solid #fde047;
+    }
+    [data-theme="dark"] .section-box.hooks {
+      background: #272108;
+      color: #fef08a;
+      border-color: #713f12;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+      display: block;
+    }
+    ul.clean-list {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+    ul.clean-list li {
+      margin-bottom: 5px;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .act-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .act-btn.active {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+
+    /* Fixed Bottom Tamil Audio Bar */
+    .audio-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    }
+    .audio-info {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0,0,0,0.55);
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--surface);
+      color: var(--text);
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 16px 16px 0 0;
+      padding: 16px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .modal-header h3 { margin: 0; font-size: 16px; }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .status-banner {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.ok { background: #dcfce7; color: #166534; }
+    .status-banner.err { background: #fee2e2; color: #991b1b; }
+    .status-banner.info { background: var(--accent-soft); color: var(--accent); }
+
+    .focus-mode .tabs-grid,
+    .focus-mode .filter-bar,
+    .focus-mode .thesis-box {
+      display: none !important;
+    }
+
+    .date-jump {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 12px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+    }
+    .mode-bar {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .card.important {
+      border-left: 4px solid var(--amber);
+    }
+    .act-btn.starred {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .bg-banner {
+      display: none;
+      position: sticky;
+      top: 52px;
+      z-index: 39;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bg-banner.show { display: flex; }
+    .bg-banner.done { background: var(--green); }
+    .bg-banner.err { background: var(--red); }
+    .bg-banner button {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .file-list-preview {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Slim 52px Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <select id="dateSelect" class="date-select" aria-label="Select Saved Date"></select>
+      <input type="date" id="dateJumpInput" class="date-jump" title="Search / Jump to Date" aria-label="Jump to Date" />
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn primary" id="openAddBtn" title="Add Newspaper / JSON / Note">+ Add</button>
+      <button class="icon-btn" id="openTgBtn" title="Telegram Push">✈️<span id="tgDot" class="tg-dot"></span></button>
+      <button class="icon-btn" id="focusBtn" title="Focus Mode">🎯</button>
+      <button class="icon-btn" id="openSettingsBtn" title="Reader Settings">Aa</button>
+    </div>
+  </header>
+
+  <!-- Background Extraction Status Banner -->
+  <div id="bgBanner" class="bg-banner">
+    <span id="bgBannerText">⏳ Working in background...</span>
+    <button id="bgBannerAction" style="display:none;">Open</button>
+    <button id="bgBannerClose">✕</button>
+  </div>
+
+  <!-- All 7 Tabs Visible in Wrapped Grid (Zero Horizontal Scroll) -->
+  <nav class="tabs-grid" id="tabsGrid">
+    <button class="tab-pill active" data-tab="notes">1. Notes (GS1–4)</button>
+    <button class="tab-pill" data-tab="editorials">2. Editorials</button>
+    <button class="tab-pill" data-tab="pib">3. Daily PIB</button>
+    <button class="tab-pill" data-tab="dataPoints">4. Mains Data</button>
+    <button class="tab-pill" data-tab="vocab">5. Vocab</button>
+    <button class="tab-pill" data-tab="radar">6. Topic Radar</button>
+    <button class="tab-pill" data-tab="audit">7. Strict Audit</button>
+  </nav>
+
+  <!-- Search & GS Filter -->
+  <section class="filter-bar" id="filterBar">
+    <input type="search" id="searchInput" class="search-input" placeholder="Search topics, articles, Prelims hooks, vocab..." />
+    <div class="gs-chips" id="gsChips">
+      <button class="chip active" data-gs="ALL">All</button>
+      <button class="chip" data-gs="GS-1">GS-1</button>
+      <button class="chip" data-gs="GS-2">GS-2</button>
+      <button class="chip" data-gs="GS-3">GS-3</button>
+      <button class="chip" data-gs="GS-4">GS-4</button>
+      <button class="chip" data-gs="Prelims">Prelims</button>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main id="mainContent"></main>
+
+  <!-- Fixed Bottom Tamil Audio Bar -->
+  <div class="audio-bar">
+    <div class="audio-info" id="audioStatus">🎧 தமிழ் Audio Ready (Tap any card or Play All)</div>
+    <div class="audio-controls">
+      <button class="icon-btn" id="playAllAudioBtn">▶ Play</button>
+      <button class="icon-btn" id="stopAudioBtn">⏹</button>
+      <button class="icon-btn" id="speedBtn">1x</button>
+    </div>
+  </div>
+
+  <!-- Modal 1: Add Newspaper / JSON / Manual Entry -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>+ Add Newspaper / Notes</h3>
+        <button class="icon-btn" data-close="addModal">✕</button>
+      </div>
+      <div class="gs-chips" style="margin-bottom:10px;">
+        <button class="chip active" data-addtab="upload">📄 Upload PDF/TXT</button>
+        <button class="chip" data-addtab="json">📋 Paste JSON</button>
+        <button class="chip" data-addtab="manual">✍️ Manual Note</button>
+      </div>
+      <div id="addStatus" class="status-banner"></div>
+
+      <!-- Pane A: Direct PDF/TXT Upload -->
+      <div id="pane-upload">
+        <div class="field">
+          <label>Date for this Edition</label>
+          <input type="date" id="uploadDate" />
+        </div>
+        <div class="field">
+          <label>Gemini API Key (saved privately on device for auto-extraction)</label>
+          <input type="password" id="geminiKeyInput" placeholder="Paste Gemini API key (optional if using Paste JSON)" />
+        </div>
+        <div class="field">
+          <label>Gemini Model (Depth vs Speed)</label>
+          <select id="geminiModelSelect">
+            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (Best Free-Tier Depth)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Fast & Detailed)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Fastest / Lightest)</option>
+            <option value="gemini-helium">Gemini Helium (Paid — High Intelligence)</option>
+            <option value="gemini-4-neon">Gemini 4 Neon (Paid — Frontier Reasoning)</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon (Paid — Deepest Reasoning)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Select Newspaper PDFs or Text Files (Multiple Allowed)</label>
+          <input type="file" id="pdfFileInput" accept=".pdf,.txt" multiple />
+          <div id="fileListPreview" class="file-list-preview">Tip: Select both The Hindu & Indian Express PDFs together to merge them into one edition.</div>
+        </div>
+        <button class="icon-btn primary" id="extractPdfBtn" style="width:100%;height:40px;">Extract in Background (All 7 Tabs)</button>
+      </div>
+
+      <!-- Pane B: Paste JSON Bridge -->
+      <div id="pane-json" style="display:none;">
+        <button class="act-btn" id="copySchemaBtn" style="margin-bottom:8px;width:100%;">📋 Copy Schema Prompt for Gemini Chat</button>
+        <div class="field">
+          <label>Paste JSON Output Here</label>
+          <textarea id="jsonPasteArea" rows="7" placeholder='{"date":"2026-12-27","coreThesis":"...","notes":[...]}'></textarea>
+        </div>
+        <button class="icon-btn primary" id="importJsonBtn" style="width:100%;height:40px;">Import JSON Edition</button>
+      </div>
+
+      <!-- Pane C: Manual Single Note -->
+      <div id="pane-manual" style="display:none;">
+        <div class="field"><label>Headline</label><input id="mTitle" placeholder="e.g., Supreme Court on Article 142" /></div>
+        <div class="field">
+          <label>GS Paper</label>
+          <select id="mGs"><option>GS-1</option><option selected>GS-2</option><option>GS-3</option><option>GS-4</option></select>
+        </div>
+        <div class="field"><label>News Background</label><textarea id="mBg" rows="2"></textarea></div>
+        <div class="field"><label>Key Points (one per line)</label><textarea id="mPts" rows="3"></textarea></div>
+        <div class="field"><label>Prelims Hooks (one per line)</label><textarea id="mHooks" rows="2"></textarea></div>
+        <button class="icon-btn primary" id="saveManualBtn" style="width:100%;height:40px;">Save Note to Current Date</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Telegram Bot Integration -->
+  <div class="modal-backdrop" id="tgModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>✈️ Telegram Bot Integration</h3>
+        <button class="icon-btn" data-close="tgModal">✕</button>
+      </div>
+      <div id="tgStatus" class="status-banner"></div>
+      <div class="field">
+        <label>Bot Token (stored privately in localStorage only)</label>
+        <input type="password" id="tgToken" placeholder="123456789:AAH..." />
+      </div>
+      <div class="field">
+        <label>Chat ID (User or Channel -100...)</label>
+        <input type="text" id="tgChatId" placeholder="e.g., 987654321" />
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="icon-btn primary" id="tgSaveBtn">Save</button>
+        <button class="icon-btn" id="tgTestBtn">Test Connection</button>
+        <button class="icon-btn" id="tgClearBtn">Clear</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="act-btn" id="tgPushTabBtn">✈️ Push Active Tab</button>
+        <button class="act-btn" id="tgPushDayBtn">✈️ Push Full Day Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Reader Settings (Aa) -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Aa Reader Settings</h3>
+        <button class="icon-btn" data-close="settingsModal">✕</button>
+      </div>
+      <div class="field">
+        <label>Theme</label>
+        <div style="display:flex;gap:6px;">
+          <button class="act-btn" data-settheme="light">Paper</button>
+          <button class="act-btn" data-settheme="sepia">Sepia</button>
+          <button class="act-btn" data-settheme="dark">Dark</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Font Size (<span id="fontSizeLabel">15px</span>)</label>
+        <input type="range" id="fontSizeSlider" min="13" max="20" value="15" />
+      </div>
+      <div class="field">
+        <label>Backup / Export</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="act-btn" id="exportJsonBtn">⬇️ Export Full Backup (JSON)</button>
+          <button class="act-btn" id="printBtn">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_DB = {"2026-12-26": {"date": "2026-12-26", "sources": "The Hindu & The Indian Express (Delhi Edition)", "coreThesis": "December 26, 2026 centers on institutional & legal transitions—SC invoking Article 142, Bombay HC upholding reproductive autonomy, Odisha's UCC proposal, Railways Act overhaul for bullet trains, UK CBAM vs India's CCTS equity clash, LAC border-road strategy, and pressing environmental/safety gaps (defunct CRM stubble machines, DGMS mine safety vacancies, and very strong El Niño twin-drought risk).", "notes": [{"id": "n1", "title": "SC Invokes Article 142 to Appoint SC Woman as District Judge", "gs": "GS-2", "tags": ["Polity", "Judiciary", "Prelims"], "background": "Under Article 233(2) of the Constitution and Rule 9(2) of the Delhi Higher Judicial Service Rules, 1970, direct recruitment as a District Judge requires 7 years of continuous practice as an advocate. The candidate cleared the 2022 DHJS exam (and UPSC) but was rejected because her service as Examiner of Trademarks was not counted toward the 7-year bar practice requirement.", "points": ["Supreme Court bench (Justices M.M. Sundresh & Vijay Bishnoi) invoked Article 142 ('complete justice') to direct her appointment as District Judge (Entry Level) within 4 weeks.", "The Court agreed that Examiner of Trademarks service does not legally count toward the 7-year continuous practice norm, yet granted relief citing her stellar academic record and socio-economic constraints.", "Clarified that the order will not be treated as a precedent, and she will not claim retrospective seniority or monetary benefits."], "prelimsHooks": ["Article 142: Empowers ONLY the Supreme Court (not High Courts) to pass any decree/order necessary for 'complete justice' in any cause pending before it.", "Article 233: Appointment of District Judges is made by the Governor in consultation with the High Court; direct recruits need at least 7 years as an advocate/pleader."], "tamilScript": "இன்றைய முக்கிய பாலிட்டி செய்தி: உச்ச நீதிமன்றம் Article 142-ஐ பயன்படுத்தி, தகுதியான SC பிரிவு பெண் ஒருவரை டெல்லி மாவட்ட நீதிபதியாக நியமிக்க உத்தரவிட்டுள்ளது. ஏழு ஆண்டு வழக்கறிஞர் அனுபவம் இல்லாத போதும், complete justice அடிப்படையில் இந்த சிறப்பு உத்தரவு பிறப்பிக்கப்பட்டுள்ளது. Prelims-க்கு Article 142 மற்றும் Article 233 இரண்டையும் நன்றாகப் பார்த்துக் கொள்ளுங்கள்."}, {"id": "n2", "title": "Bombay HC Full Bench Upholds Reproductive Autonomy Under MTP Act", "gs": "GS-2", "tags": ["Polity", "Social Justice", "Prelims"], "background": "An Aurangabad Division Bench had denied a 29-year-old woman (facing marital cruelty with a pending divorce plea) permission to terminate her 19-week pregnancy. A 3-judge Full Bench of the Bombay HC took suo motu cognisance during vacation.", "points": ["Quashed the Division Bench order as 'per incuriam' (passed without due regard to law) and permitted termination of the 21-week pregnancy.", "Ruled that a woman facing marital cruelty cannot be denied abortion merely because a formal divorce decree is pending.", "Clarified that hospitals/doctors cannot insist on a judicial order for pregnancies up to 20 weeks; a sonography report cannot replace a medical board opinion."], "prelimsHooks": ["MTP (Amendment) Act, 2021: Up to 20 weeks requires 1 Registered Medical Practitioner (RMP); 20–24 weeks requires 2 RMPs for specified categories under Rule 3B (including change in marital status).", "Beyond 24 weeks: Allowed only for substantial foetal abnormalities diagnosed by a State-level Medical Board."], "tamilScript": "பாம்பே உயர் நீதிமன்றத்தின் மூன்று நீதிபதிகள் கொண்ட முழு அமர்வு, MTP சட்டத்தின் கீழ் பெண்களின் இனப்பெருக்க உரிமையை உறுதிப்படுத்தியுள்ளது. விவாகரத்து வழக்கு நிலுவையில் இருந்தாலும், 20 வாரங்களுக்கு உட்பட்ட கருக்கலைப்பிற்கு நீதிமன்ற உத்தரவு கட்டாயமில்லை எனத் தெளிவுபடுத்தியுள்ளது."}, {"id": "n3", "title": "Odisha Law Commission Recommends Uniform Civil Code (Tribals Exempt)", "gs": "GS-2", "tags": ["Polity", "UCC", "Prelims"], "background": "Article 44 (DPSP) directs the State to endeavour to secure a Uniform Civil Code across India. Following Uttarakhand (first state to implement UCC in Jan 2025) and Bills in Gujarat, Assam, MP, and Rajasthan, Odisha's Law Commission headed by Justice Biswanath Rath submitted its 6-point UCC proposal.", "points": ["Proposes uniform rules on marriage, divorce, maintenance, child custody, and equal inheritance/succession for all permanent residents of Odisha.", "Mandates marriage registration within 60 days and live-in relationship registration within 30 days (with legal protection for partners and children).", "Explicitly exempts Scheduled Tribes (~23% of Odisha's population) to protect constitutional safeguards for customary laws."], "prelimsHooks": ["Article 44 (DPSP) is non-justiciable; marriage, divorce, and succession fall under Entry 5 of the Concurrent List (Seventh Schedule).", "Goa follows the Portuguese Civil Code, 1867; Uttarakhand became the first state to enact a post-Independence UCC."], "tamilScript": "ஒடிசா சட்ட ஆணையம் மாநிலத்தில் Uniform Civil Code கொண்டு வரப் பரிந்துரைத்துள்ளது. இதில் திருமணப் பதிவு, live-in உறவுப் பதிவு மற்றும் சம சொத்துரிமை ஆகியவை உள்ளன. ஆனால் பழங்குடியின மக்களுக்கு (23%) விலக்கு அளிக்கப்பட்டுள்ளது. Article 44 மற்றும் Concurrent List Entry 5-ஐ நினைவில் வைத்துக் கொள்ளுங்கள்."}, {"id": "n4", "title": "MeitY Consultation Paper: Algorithmic Transparency & 3-Tier Online Safety", "gs": "GS-2", "tags": ["Governance", "Cyber", "GS-3"], "background": "Amid rising digital arrests, deepfakes, and opaque social media curation, MeitY released the Consultation Paper on Online Safety of Citizens. IT Minister Ashwini Vaishnaw outlined core principles in an interview.", "points": ["Algorithmic Transparency: Platforms must disclose why feeds are shown/boosted/suppressed, distinguish humans from bots, and undergo expert algorithmic audits.", "3-Tier Grievance Redressal: Tier-1 Online Platforms (resolve ~99%), Tier-2 State-level mechanism, Tier-3 Independent National Body (leaving only rarest cases to courts).", "Mandatory user verification for communication service providers and e-commerce sellers (voluntary elsewhere, pseudonyms still allowed post-verification); VPN providers must cooperate in terror/criminal probes."], "prelimsHooks": ["IT Rules, 2021 currently mandate Grievance Appellate Committees (GACs); the new proposal shifts toward a statutory 3-tier architecture.", "Covers VPNs, DNS providers, OTTs, app stores, e-commerce, and ad platforms."], "tamilScript": "ஆன்லைன் பாதுகாப்பிற்காக MeitY புதிய ஆலோசனை அறிக்கையை வெளியிட்டுள்ளது. சமூக வலைத்தளங்களின் algorithm வெளிப்படையாக இருக்க வேண்டும், மூன்று அடுக்கு குறைதீர் அமைப்பு கொண்டு வர வேண்டும், மேலும் குற்ற வழக்குகளில் VPN நிறுவனங்கள் ஒத்துழைக்க வேண்டும் என அமைச்சர் அஷ்வினி வைஷ்ணவ் வலியுறுத்தியுள்ளார்."}, {"id": "n5", "title": "Railways (Amendment) Bill, 2026 & Revamped Model BIT Cleared by Cabinet", "gs": "GS-3", "tags": ["Economy", "Infrastructure", "Prelims"], "background": "The Railways Act, 1989 (37 years old) lacked a dedicated statutory framework for High-Speed Rail (bullet trains). Simultaneously, India's 2015 Model BIT was widely viewed as overly restrictive by foreign investors, prompting a Cabinet-approved revamp.", "points": ["Railways (Amendment) Bill, 2026: Embeds High-Speed Rail (HSR) legal/financing/land-pooling framework inside the Railways Act instead of a separate statute.", "Empowers the Chief Commissioner of Railway Safety (CRS) to certify HSR systems; grants RPF on-the-spot penalty powers (₹2,000 for linen theft; up to ₹10,000 / 3 yrs jail for sabotage/stone pelting) and enables faster NIA probes.", "Revamped Model BIT (2026): Replaces the 2015 model to boost investor confidence with stronger protections and shorter dispute resolution timelines."], "prelimsHooks": ["UPSC Trap: Commission of Railway Safety (CRS) functions under the Ministry of Civil Aviation, NOT the Ministry of Railways (to ensure independent safety oversight).", "2015 Model BIT required exhausting local remedies for 5 years before ISDS arbitration—a major friction point being eased in the 2026 revamp."], "tamilScript": "மத்திய அமைச்சரவை Railways திருத்த மசோதா 2026-க்கு ஒப்புதல் அளித்துள்ளது. இதில் புல்லட் ரயிலுக்கான சட்ட கட்டமைப்பு, CRS-க்கு கூடுதல் அதிகாரம், மற்றும் ரயில்வே பாதுகாப்புப் படைக்கு உடனடி அபராத அதிகாரம் ஆகியவை உள்ளன. முக்கிய Prelims குறிப்பு: CRS என்பது சிவில் விமானப் போக்குவரத்து அமைச்சகத்தின் கீழ் செயல்படுகிறது."}, {"id": "n6", "title": "UK CBAM (Jan 1, 2027) & India's CCTS: The Carbon Equity Debate", "gs": "GS-3", "tags": ["Economy", "Environment", "IR"], "background": "The UK Carbon Border Adjustment Mechanism (CBAM) takes effect on January 1, 2027. London listed India's Carbon Credit Trading Scheme (CCTS) among 29 eligible overseas schemes for 'Carbon Price Relief' (price deduction), rather than full exemption.", "points": ["Architectural Clash: UK/EU ETS use an 'absolute-cap' model, whereas India's CCTS (under Energy Conservation Act) uses an 'emissions-intensity' model (emissions per unit of output) suited to a growing economy.", "Trade Exposure: India exported $761M of CBAM-covered goods (iron, steel, aluminium, fertilizers, hydrogen, cement) to the UK in 2025 (~3% of India's global exports in these sectors); the July 2026 India–UK trade pact is silent on carbon taxes.", "Equity & CBDR: EU-28 (incl. UK) accounts for 22% of cumulative CO₂ emissions (1751–2017) vs India's 3%. Analysts urge either full CCTS equivalence or 'revenue recycling' of UK CBAM receipts back to India for green transition."], "prelimsHooks": ["CBDR-RC (Common But Differentiated Responsibilities and Respective Capabilities) is a core principle of UNFCCC (1992) and the Paris Agreement (2015).", "India's CCTS is administered by the Bureau of Energy Efficiency (BEE) under the Ministry of Power."], "tamilScript": "ஜனவரி 1, 2027 முதல் UK-வின் CBAM கார்பன் வரி அமலுக்கு வருகிறது. இந்தியாவின் CCTS திட்டத்தை UK பகுதி தள்ளுபடிக்கு மட்டுமே ஏற்றுள்ளது. வரலாற்று ரீதியாக இந்தியாவின் கார்பன் பங்கு வெறும் 3 சதவீதம் மட்டுமே என்பதால், CBDR கொள்கையின் கீழ் முழு அங்கீகாரம் அல்லது revenue recycling தேவைப்படுகிறது."}, {"id": "n7", "title": "DRDO Completes Deep-Dive Trials of HEAUV & NCB Gets Interpol Silver Notice", "gs": "GS-3", "tags": ["Defence", "Security", "Prelims"], "background": "Indigenous underwater domain awareness is critical in the Indian Ocean Region. Separately, India's NCB leveraged Interpol's newest asset-tracking alert tool against a transnational mephedrone syndicate.", "points": ["DRDO's High Endurance Autonomous Underwater Vehicle (HEAUV) completed 3-day deep-dive trials in the Arabian Sea, validating indigenous autopilot, navigation, and NPOL-built SONAR for target detection and seabed mapping.", "Jointly developed/tested by DRDO labs NSTL (Visakhapatnam), NPOL (Kochi), CAIR (Bengaluru), Indian Navy, and Cochin Shipyard Ltd.", "Interpol Silver Notice: Secured by NCB against alleged mephedrone kingpin Sundip Dhunay; used specifically to trace, locate, and recover illicit financial assets/property across borders."], "prelimsHooks": ["Interpol Notice Colors: Red (arrest/extradition), Blue (locate/identify), Yellow (missing persons), Black (unidentified bodies), Silver (trace & recover criminal assets—newest pilot notice).", "DRDO Naval Labs: NSTL (underwater weapons/vehicles), NPOL (SONAR/oceanography), CAIR (AI & robotics)."], "tamilScript": "பாதுகாப்புத் துறையில் DRDO-வின் HEAUV எனப்படும் ஆளில்லா நீர்மூழ்கி வாகனம் அரபிக்கடலில் ஆழ்கடல் சோதனையை வெற்றிகரமாக முடித்துள்ளது. அதேபோல, போதைப்பொருள் குற்றவாளியின் வெளிநாட்டுச் சொத்துக்களைக் கண்டறிய NCB நிறுவனம் Interpol-இன் புதிய Silver Notice-ஐ பெற்றுள்ளது."}, {"id": "n8", "title": "1 in 3 Stubble-Management (CRM) Machines Defunct + Twin Drought Risk", "gs": "GS-3", "tags": ["Agriculture", "Environment", "Prelims"], "background": "Since 2018-19, the Centre released ₹4,266.47 crore under the Crop Residue Management (CRM) Scheme (50% subsidy for individuals, 80% for CHCs/cooperatives) to curb winter air pollution in NCR and the Indo-Gangetic Plains.", "points": ["Agriculture Ministry audit across 68 tehsils found 1.23 lakh of 3.54 lakh CRM machines (~35%) are non-functional—nearly 48% in Haryana and ~40% in Punjab, versus 97.6% functional in Uttar Pradesh.", "20,040 farm fires were logged (Sep 15–Nov 30, 2026), led by Punjab (7,206, up 40% YoY) and MP (6,895); Centre added a Krishi Mapper module for district-wise CHC tracking.", "Twin Drought Warning: A 'very strong' El Niño (>2°C anomaly) caused a 12.6% SW monsoon deficit and 30.8% NE monsoon deficit in 2026; cotton output hit a 20-year low and sugar stocks a 17-year low, raising 2027 food inflation risk."], "prelimsHooks": ["In-situ CRM (retains straw in soil): Super Seeder, Happy Seeder, Mulcher. Ex-situ CRM (collects straw for biomass/Bio-CNG): Baler, Rake.", "Historical Indian Twin Droughts: 1965–66 (triggered Green Revolution), 1986–87 (Technology Mission on Oilseeds), and 2014–15 (pulses MSP & short-duration breeds)."], "tamilScript": "வைக்கோல் எரிப்பைத் தடுக்க வழங்கப்பட்ட 3.5 லட்சம் CRM இயந்திரங்களில் மூன்றில் ஒரு பங்கு பழுதடைந்துள்ளதாக மத்திய வேளாண் அமைச்சக ஆய்வில் தெரியவந்துள்ளது. அதோடு, தீவிர எல் நினோ காரணமாக 2026-27-இல் இரட்டை வறட்சி மற்றும் உணவுப் பணவீக்க அபாயம் ஏற்பட்டுள்ளது."}, {"id": "n9", "title": "Mine Safety Crisis: Meghalaya Rat-Hole Blast & DGMS Staff Shortage", "gs": "GS-3", "tags": ["Disaster Mgmt", "Governance", "Prelims"], "background": "Following the Chinakuri No. 3 coal mine blast in West Bengal (42 dead) and a fresh explosion in an illegal rat-hole mine in Meghalaya's East Jaintia Hills (8 dead), the Parliamentary Standing Committee on Labour flagged systemic regulatory gaps.", "points": ["India recorded 221 coal mine fatalities, 722 serious accidents, and 44,548 safety violations (2021–25), yet safety inspections fell ~16% in 2025.", "DGMS (Directorate General of Mines Safety, under Ministry of Labour & Employment) faces acute vacancies in technical/inspection cadres, weakening OSH&WC Code, 2020 enforcement.", "Committee flagged that algorithm-based randomised inspections on the Shram Suvidha Portal (SSP) are inadequate for high-risk mines; demanded real-time monitoring and public disclosure."], "prelimsHooks": ["Rat-hole mining (digging narrow horizontal/vertical pits for thin coal seams in Meghalaya) was banned by the National Green Tribunal (NGT) in 2014.", "DGMS functions under the Ministry of Labour & Employment (NOT the Ministry of Coal or Ministry of Mines)."], "tamilScript": "மேகாலயாவில் சட்டவிரோத rat-hole சுரங்க வெடிப்பு மற்றும் மேற்கு வங்க சினாகுரி சுரங்க விபத்தைத் தொடர்ந்து, நாடாளுமன்றக் குழு DGMS-இல் உள்ள ஊழியர் பற்றாக்குறையைச் சுட்டிக்காட்டியுள்ளது. முக்கிய Prelims தகவல்: DGMS தொழிலாளர் அமைச்சகத்தின் கீழ் வருகிறது, நிலக்கரி அமைச்சகத்தின் கீழ் அல்ல."}, {"id": "n10", "title": "India–Bangladesh Turmoil: Hasina's Return Plan & Lapsed Ganga Treaty", "gs": "GS-2", "tags": ["IR", "Neighbourhood", "Security"], "background": "Deposed Bangladesh PM Sheikh Hasina has been in India since August 5, 2024. Convicted and sentenced to death in absentia by Dhaka's International Crimes Tribunal (Nov 2025), her Awami League announced she will return via the Petrapole–Benapole border on Dec 28, 2026.", "points": ["Bangladesh High Commission termed her planned land entry 'illegal' (her diplomatic passport was revoked) and insisted on formal extradition under the bilateral treaty.", "Bilateral strain has stalled most of the 50 bilateral institutional mechanisms, disrupted border trade, and contributed to the lapsing of the 30-year Ganga Water Sharing Treaty (signed in 1996).", "Border Guard Bangladesh (BGB) deployed 135 platoons and 10,000 troops across Dhaka and border districts including Jashore."], "prelimsHooks": ["Petrapole (North 24 Parganas, West Bengal) – Benapole (Jashore, Bangladesh) is South Asia's largest land port.", "Ganga Water Treaty (1996): 30-year bilateral treaty signed by PM H.D. Deve Gowda and PM Sheikh Hasina governing dry-season (Jan–May) water sharing at Farakka Barrage."], "tamilScript": "வங்கதேச முன்னாள் பிரதமர் ஷேக் ஹசீனா டிசம்பர் 28 அன்று Petrapole-Benapole எல்லை வழியாகத் திரும்ப உள்ளதாக அறிவித்துள்ளதால் இந்தியா-வங்கதேச உறவில் பதற்றம் அதிகரித்துள்ளது. இதன் முக்கிய விளைவாக 1996-இல் கையெழுத்தான 30 ஆண்டு கங்கா நதி நீர் ஒப்பந்தம் காலாவதியாகியுள்ளது."}, {"id": "n11", "title": "Brain-Stem Death Legal Grey Zone & Karnataka's 'Ruthu Taare' Health Policy", "gs": "GS-2", "tags": ["Health", "Governance", "Ethics"], "background": "In India, brain-stem death is legally defined only under the Transplantation of Human Organs and Tissues Act (THOTA), 1994—not under the Registration of Births and Deaths Act—creating an ethical and legal dilemma when families refuse organ donation.", "points": ["Brain-stem death is irreversible medical death (distinct from coma/vegetative state), certified by a 4-doctor board independent of the transplant team via two apnoea tests spaced 6 hours apart (Form 10).", "NOTTO's July 2026 guidelines decouple brain-death declaration from organ donation, but are non-binding; Kerala (Jan 2020 GO) remains an exception recognising brain-stem death as legal death universally.", "Karnataka's draft 'Ruthu Taare' (State Policy on Mid-Life Women's Health, 2026) brings women aged 35+ into planned public healthcare (annual integrated checks, dedicated clinics, preventing avoidable hysterectomies)."], "prelimsHooks": ["Apnoea Test: Checks whether the patient makes any spontaneous breathing effort when blood CO₂ levels rise; confirms absence of brain-stem respiratory drive.", "Form 10 = Brain-stem death certification; Form 8 = Family consent for organ donation under THOTA Rules, 2014."], "tamilScript": "இந்தியாவில் மூளைச்சாவு (Brain-stem death) என்பது THOTA 1994 சட்டத்தில் மட்டுமே வரையறுக்கப்பட்டுள்ளதால், உறுப்பு தானம் செய்யாத நோயாளிகளுக்கு வென்டிலேட்டர் அகற்றுவதில் சட்டச் சிக்கல் உள்ளது. மேலும் கர்நாடகா 35 வயதுக்கு மேற்பட்ட பெண்களுக்காக 'Ruthu Taare' என்ற புதிய சுகாதாரக் கொள்கையை உருவாக்கியுள்ளது."}, {"id": "n12", "title": "Lakshadweep Planning Regulation (Art. 240) & Parliament Records", "gs": "GS-2", "tags": ["Polity", "Parliament", "Prelims"], "background": "Lakshadweep (36 coral islands, 10 inhabited, overwhelmingly ST population) saw protests after the UT administration notified the Lakshadweep Town & Country Planning Regulation, 2026 under Article 240, restricting private construction material shipments via wooden vessels (uru/manchus).", "points": ["Kerala HC ordered status quo on the July 2026 regulation after ST residents challenged land-pooling provisions fearing loss of customary land (following an earlier 2024 'pandaram' land dispute).", "Lok Sabha Record: MPs introduced a record 154 Private Members' Bills in a single sitting on Dec 24 (surpassing 145 in Dec 2021), including a Bill to repeal the Places of Worship Act, 1991.", "PAC on Highway Tolls: Urged MoRTH to submit NITI Aayog's toll review in 4 months, create an AERA-like independent tariff regulator, and integrate automatic FASTag refunds for incomplete/poor highway stretches."], "prelimsHooks": ["Article 240: Empowers the President to make regulations for peace, progress, and good government of specific UTs (Andaman & Nicobar, Lakshadweep, Dadra & Nagar Haveli and Daman & Diu; and Puducherry only when its Assembly is suspended/dissolved).", "Private Member's Bill: Can be introduced by ANY MP who is not a Minister (even from the ruling party); requires 1 month's notice."], "tamilScript": "லட்சத்தீவில் Article 240-இன் கீழ் கொண்டு வரப்பட்ட புதிய நகரத் திட்டமிடல் விதிமுறைக்கு எதிராக மக்கள் போராட்டம் நடத்தி வருகின்றனர்; கேரள உயர் நீதிமன்றம் இதற்கு இடைக்காலத் தடை விதித்துள்ளது. மேலும், மக்களவையில் ஒரே நாளில் 154 தனிநபர் மசோதாக்கள் தாக்கல் செய்யப்பட்டு புதிய சாதனை படைக்கப்பட்டுள்ளது."}], "editorials": [{"title": "The Road Ahead for India Along the LAC", "source": "The Hindu • Bhashyam Kasturi", "thesis": "To bridge the stark infrastructure gap with China along the LAC and counter threats from the Shaksgam Valley toward the Karakoram Pass, India must invert border road building—starting from frontier passes inward—and place BRO under the PMO.", "pro": ["Synchronise border road timelines with Indian Army & future Theatre Commands.", "Build from passes/frontier inward (e.g., feeder roads to Arunachal Frontier Highway NH-913) using airlifted dismantled machinery (like 1948 Zoji La tanks).", "Leverage New Austrian Tunnelling Method (NATM), upgrade DS-DBO road beyond Class 9 (3.75m) with Class 70 bridges, and shift BRO under PMO or form a BRO–NHIDCL JV."], "counter": ["Himalayan fragility & landslides: Rapid construction and relaxed Forest Conservation clearances within 100 km of LAC risk ecological destabilisation.", "Institutional friction: Moving BRO out of MoD to PMO could create dual-command overlap unless Theatre Commands are fully operationalised first."], "tamilScript": "எல்லைப் பகுதிகளில் சீனாவிற்கு ஈடுகொடுக்க, BRO அமைப்பை PMO-வின் கீழ் கொண்டு வர வேண்டும் என்றும், எல்லைப் பகுதியிலிருந்து உள்நாட்டை நோக்கி சாலைகள் அமைக்க வேண்டும் என்றும் இந்து தலையங்கம் கூறுகிறது."}, {"title": "The Equity Question in the UK's Carbon Taxation (CBAM vs CCTS)", "source": "The Hindu • Stuti Toshi & Nancy Gupta", "thesis": "The UK's decision to treat India's CCTS only as a partial price deduction ('Carbon Price Relief') under its Jan 2027 CBAM violates the Paris Agreement's CBDR principle; London should grant full equivalence or recycle CBAM revenues back to India.", "pro": ["Recognises developing-country realities: India's cumulative CO₂ share is 3% vs EU-28's 22%; intensity-based CCTS balances decarbonisation with industrial growth.", "Full recognition or revenue recycling proves CBAM is a genuine climate instrument, not green protectionism.", "India must urgently operationalise CCTS trading and help MSMEs with MRV (monitoring, reporting, verification) to avoid punitive UK default values."], "counter": ["Even partial deduction prevents double taxation and incentivises Indian exporters to participate in domestic carbon markets.", "Developed nations argue unilateral waivers risk 'carbon leakage' and WTO non-discrimination challenges from other trading partners."], "tamilScript": "UK-வின் CBAM வரியில் இந்தியாவின் CCTS திட்டத்திற்கு முழு விலக்கு அல்லது வரி வருவாயை இந்தியாவுக்கே திருப்பி அளிக்கும் revenue recycling முறை அவசியம் என இந்து கட்டுரை வாதிடுகிறது."}, {"title": "Ties in Turmoil (Bangladesh) & Justice Denied (WB Encounters)", "source": "The Hindu • Lead Editorials", "thesis": "Dhaka missed a democratic reconciliation chance by excluding the Awami League and pursuing a flawed ICT death sentence; domestically, West Bengal's 7 custodial 'encounter' killings in 6 months undermine due process and BNSS Section 196(2).", "pro": ["India–Bangladesh: Both nations must revive the lapsed 1996 Ganga Water Treaty, separate criminal extraditions from political exile, and negotiate safe modalities.", "Custodial Justice: High Courts should invoke Article 226 to enforce mandatory judicial inquiries under Section 196(2) BNSS (paralleling Sirpurkar Commission in Hyderabad & SC orders in Assam)."], "counter": ["Dhaka's interim/BNP leadership faces domestic public pressure to hold the previous regime accountable for 2024 uprising casualties.", "Police argue self-defence in sudden custody-escape attempts, though repeated midnight-to-dawn identical narratives erode institutional credibility."], "tamilScript": "வங்கதேசத்துடன் கங்கா நதி ஒப்பந்தத்தைப் புதுப்பிக்கவும், மேற்கு வங்கத்தில் அதிகரிக்கும் என்கவுண்டர் மரணங்களுக்கு BNSS பிரிவு 196(2)-இன் கீழ் நீதி விசாரணை நடத்தவும் தலையங்கம் வலியுறுத்துகிறது."}, {"title": "A New Arthashastra for Viksit Bharat & Twin Drought Strategy", "source": "The Indian Express • Ideas & Editorial", "thesis": "Viksit Bharat 2047 requires 'Dharmic Capitalism' anchored in preventive metabolic health (yogakshema) and proactive food-supply management against a potential 2026–27 El Niño twin drought.", "pro": ["India's metabolic crisis (100M+ diabetics, 136M pre-diabetics) is an economic ('Arthashastra') crisis—preventive health ('kshema') protects the demographic dividend.", "Food security: Keep agri-import windows open (cotton, sugar, edible oil, US sorghum/DDGS, Canadian pulses) while investing in climate-resilient seeds like Borlaug/Swaminathan eras."], "counter": ["Open food imports can depress domestic farm-gate prices if not calibrated with MSP procurement and buffer-stock releases.", "RBI's 'calibrated tightening' against >6% retail food inflation may slightly temper short-term private capex momentum."], "tamilScript": "விக்சித் பாரத் 2047-க்கு ஆரோக்கியமான மனித வளமும் (yogakshema), எல் நினோ இரட்டை வறட்சியைச் சமாளிக்க முன்கூட்டியே உணவு இறக்குமதி மற்றும் காலநிலை தாங்கும் விதைகளும் அவசியம் என இந்தியன் எக்ஸ்பிரஸ் கட்டுரைகள் கூறுகின்றன."}], "pib": [{"title": "Pradhan Mantri Rashtriya Bal Puraskar & Veer Baal Diwas (Dec 26)", "ministry": "Ministry of Women & Child Development", "summary": "President Droupadi Murmu confers the PM Rashtriya Bal Puraskar (highest civilian honour for under-18) on 22 children from 16 States/UTs; nation observes Veer Baal Diwas commemorating the martyrdom of Sahibzada Zorawar Singh Ji (9) and Sahibzada Fateh Singh Ji (6)."}, {"title": "National Conference of Chief Secretaries (New Delhi)", "ministry": "Cabinet Secretariat / NITI Aayog", "summary": "Annual Centre–State cooperative federalism forum begins in New Delhi to align Union and State development priorities and administrative reforms."}, {"title": "Union Cabinet Approves Revamped Model BIT & Railways (Amendment) Bill, 2026", "ministry": "Finance & Railways", "summary": "Replaces the 2015 Model Bilateral Investment Treaty to attract FDI via faster dispute resolution; amends the Railways Act, 1989 to provide statutory backing for High-Speed Rail and CRS certification."}, {"title": "DRDO High Endurance Autonomous Underwater Vehicle (HEAUV) Deep-Dive Trials", "ministry": "Ministry of Defence", "summary": "3-day Arabian Sea trials validate indigenous autopilot, guidance, and NPOL SONAR seabed mapping in collaboration with Indian Navy and Cochin Shipyard."}, {"title": "Ujjain Datana Airstrip Upgrade Gets Conditional Environmental Clearance", "ministry": "MoEFCC (Expert Appraisal Committee)", "summary": "Recommended ahead of Simhastha Kumbh 2028 subject to Schedule-I Blackbuck conservation plan (₹52 lakh), 3,000-tree compensatory plantation, and local village drinking water/skilling."}, {"title": "CRPF Records Zero Combat Deaths in 2026 & J&K SPO Honorarium Hike", "ministry": "Ministry of Home Affairs", "summary": "Home Minister Amit Shah noted zero CRPF combat fatalities in nearly 4 decades and unveiled a statue of 17th-century Ahom general Lachit Borphukan at Neemuch (MP); Centre hiked J&K SPO monthly honorarium by ₹3,000 effective Jan 1, 2027."}], "dataPoints": [{"metric": "35% (1.23L / 3.54L)", "context": "Crop Residue Management (CRM) machines defunct nationwide (~48% Haryana, ~40% Punjab, 97.6% functional UP) — Agriculture Ministry Audit.", "gs": "GS-3"}, {"metric": "20,040 Farm Fires", "context": "Logged across north/central India (Sep 15–Nov 30, 2026); Punjab topped at 7,206 (+40% YoY), followed by MP (6,895) — ICAR Satellite Data.", "gs": "GS-3"}, {"metric": "-12.6% SW / -30.8% NE", "context": "2026 Monsoon rainfall deficits under 'very strong' El Niño (>2°C Pacific anomaly); cotton at 20-yr low (248.7L bales), sugar stocks at 17-yr low.", "gs": "GS-3"}, {"metric": "221 Coal Mine Deaths", "context": "Recorded (2021–25) with 44,548 safety violations, while DGMS inspections dropped ~16% in 2025 — Parliamentary Standing Committee on Labour.", "gs": "GS-3"}, {"metric": "1.2% Ship Ownership / 35.4% Recycling", "context": "India holds only 1.2% of global ship ownership (<1% flag) and 0.5% shipyard order book, yet is #1 in ship recycling (35.4% share); 75% transhipment handled overseas (45% Colombo).", "gs": "GS-3"}, {"metric": "$98.4 Billion GCC Market", "context": "India hosts ~2,117 GCCs employing ~2.8M professionals; US firms operate 64% (1,355 GCCs) — now under US 45-day offshoring & 90-day procurement review.", "gs": "GS-3"}, {"metric": "22% vs 3% Historical CO₂", "context": "Cumulative CO₂ emissions (1751–2017): EU-28 (incl. UK) = 22% vs India = 3%; India's UK CBAM-covered exports = $761M (2025).", "gs": "GS-3"}, {"metric": "100M+ Diabetics / 136M Pre-diabetics", "context": "India's metabolic health burden highlighted in 'New Arthashastra for Viksit Bharat' — key data point for demographic dividend & GS-2 Health.", "gs": "GS-2"}, {"metric": "2–7% Full 100-Day Work (UP MGNREGA)", "context": "CAG report (2019–24) for UP: average work provided was 33–46 days against statutory 100-day guarantee; 5.51 lakh invalid job cards found in 8-district audit.", "gs": "GS-2"}, {"metric": "70–80% Brain Deaths Untapped", "context": "Estimated share of potential deceased organ donation opportunities missed in Indian ICUs due to certification grey zone & counselling gaps (K-SOTTO).", "gs": "GS-2"}], "vocab": [{"word": "Per Incuriam", "meaning": "Through lack of due regard to the law or facts (used by Bombay HC Full Bench to set aside the Aurangabad Bench abortion order).", "synonyms": ["Erroneous in law", "Oversight-tainted", "Legally flawed"], "antonyms": ["Binding precedent", "Well-founded", "Authoritative"]}, {"word": "Lacuna", "meaning": "An unfilled space, gap, or missing portion in a law, policy, or accountability mechanism (e.g., custodial security lapses).", "synonyms": ["Hiatus", "Void", "Deficiency"], "antonyms": ["Continuity", "Completeness", "Fulfilment"]}, {"word": "Inculturation", "meaning": "Adaptation of religious teachings or artistic symbols to local cultural idioms (e.g., Kathakali Nativity art at the Vatican).", "synonyms": ["Indigenisation", "Acculturation", "Localisation"], "antonyms": ["Homogenisation", "Cultural imposition", "Alienation"]}, {"word": "Yogakshema", "meaning": "Kautilyan statecraft ideal combining acquisition of resources (yoga) with their protection and public welfare (kshema).", "synonyms": ["Holistic welfare", "Stewardship", "Commonweal"], "antonyms": ["Neglect", "Exploitation", "Deprivation"]}, {"word": "Equanimity", "meaning": "Mental calmness, composure, and evenness of temper, especially in a difficult or provocative situation.", "synonyms": ["Composure", "Poise", "Serenity"], "antonyms": ["Agitation", "Volatility", "Perturbation"]}, {"word": "Gerrymandering", "meaning": "Manipulating the boundaries of electoral constituencies to favour a particular political party or class (debated ahead of Delimitation).", "synonyms": ["Redistricting bias", "Boundary rigging", "Malapportionment"], "antonyms": ["Fair apportionment", "Impartial delimitation", "Neutrality"]}], "radar": [{"title": "India–Bangladesh Crisis & Ganga Treaty", "type": "recurrent", "days": 6, "angle": "GS-2 IR: Extradition treaty vs asylum, Petrapole–Benapole border security, and renewal of 1996 Ganga Water Treaty."}, {"title": "Delimitation, Women's Quota & Census", "type": "recurrent", "days": 5, "angle": "GS-2 Polity: 850-seat Lok Sabha expansion, 1/3rd women's reservation, SC/ST parity, and North–South federal balance."}, {"title": "MeitY Online Safety & Algorithmic Audits", "type": "recurrent", "days": 4, "angle": "GS-2/3: 3-tier grievance redressal, VPN compliance vs privacy (Puttaswamy proportionality test), and digital arrests."}, {"title": "Uniform Civil Code (State Rollouts)", "type": "recurrent", "days": 4, "angle": "GS-2 Polity: Article 44 vs Article 25/29, tribal exemptions (Fifth/Sixth Schedule), and live-in registration privacy."}, {"title": "Mine Safety, Rat-Hole Ban & DGMS", "type": "recurrent", "days": 4, "angle": "GS-3 Disaster/Labour: 2014 NGT rat-hole ban enforcement, Chinakuri tragedy, and OSH&WC Code 2020 capacity."}, {"title": "UK/EU CBAM & India's CCTS", "type": "non-recurrent", "days": 1, "angle": "GS-3 Economy/Env: Intensity vs absolute-cap carbon pricing, CBDR-RC equity, and green trade barriers."}, {"title": "LLMjacking & Non-Human Identities", "type": "non-recurrent", "days": 1, "angle": "GS-3 Cyber: Stolen AI API keys, 'LLM Mixers', GPU hijacking, and risks to IndiaAI Mission shared compute."}, {"title": "Brain-Stem Death Certification Protocol", "type": "non-recurrent", "days": 1, "angle": "GS-2 Health/Ethics: THOTA 1994 vs Registration of Births & Deaths Act, Apnoea test, Form 10/8, NOTTO 2026."}, {"title": "DRDO HEAUV & Interpol Silver Notice", "type": "non-recurrent", "days": 1, "angle": "GS-3 Defence/Security: Indigenous AUV/SONAR (NSTL/NPOL/CAIR) + Interpol's asset-recovery Silver Notice."}, {"title": "Article 240 & Lakshadweep Land Row", "type": "non-recurrent", "days": 1, "angle": "GS-2 Polity/Geography: Presidential regulations for UTs, coral ecology, ST land pooling, and pandaram lands."}, {"title": "East Coast Economic Corridor (ADB)", "type": "non-recurrent", "days": 1, "angle": "GS-3 Economy: 2,500 km Kolkata–Kanniyakumari corridor linking 7 of 12 major ports; $21B West Bengal push."}, {"title": "Velu Viswanadhan & Madras Art Movement", "type": "non-recurrent", "days": 1, "angle": "GS-1 Art & Culture: Cholamandal Artists' Village (K.C.S. Paniker), modernist indigenous abstraction, casein medium."}], "audit": [{"flag": "Missing Counter-View in LAC Editorial", "detail": "Advocating fast-tracked BRO clearances within 100 km of LAC underplays Himalayan slope-stability/GLOF risks (e.g., Joshimath/Silkyara lessons). Balance with sustainable hill engineering in Mains."}, {"flag": "US Offshoring Review Overstatement Risk", "detail": "Trump's 45-day/90-day review imposes no immediate curbs and does not name India; distinguish between 'policy uncertainty' and 'enacted sanctions' when writing GS-3 answers."}, {"flag": "CRS Ministry Trap (Prelims)", "detail": "Both papers discuss giving High-Speed Rail certification powers to the Chief Commissioner of Railway Safety (CRS). Remember: CRS is under the Ministry of Civil Aviation, NOT Railways."}, {"flag": "DGMS Ministry Trap (Prelims)", "detail": "DGMS regulates coal/metal mine safety but operates under the Ministry of Labour & Employment, NOT the Ministry of Coal or Mines."}, {"flag": "Article 142 Precedent Caveat", "detail": "Do not cite the DHJS SC order as relaxing the 7-year bar practice rule; the Court explicitly upheld the rule and used Art. 142 strictly as a non-precedent exception."}]}, "2026-12-25": {"date": "2026-12-25", "sources": "The Hindu & The Indian Express (Archive Sample)", "coreThesis": "December 25, 2026 highlighted India's legislative and regulatory overhaul—GST 2.0 procedural reforms, Nuclear Energy Act / SHANTI framework, Collegium transparency debates, and Delimitation impacts on SC/ST representation.", "notes": [{"id": "n25_1", "title": "Collegium Opacity & Judicial Appointments Debate", "gs": "GS-2", "tags": ["Polity", "Judiciary", "Prelims"], "background": "Evolved through the Three Judges Cases (1981, 1993, 1998) to insulate judicial appointments from executive interference, the Collegium faces recurring criticism over opaque supersessions.", "points": ["Candid judicial remarks highlighted the need to record written reasons whenever a senior judge is superseded.", "Revived debate on institutionalising a transparent Memorandum of Procedure (MoP) balancing judicial independence with accountability."], "prelimsHooks": ["Collegium system is NOT explicitly mentioned in the Constitution; it stems from Supreme Court interpretations of 'consultation' under Articles 124 and 217.", "99th Constitutional Amendment (NJAC) was struck down in the Fourth Judges Case (2015) as violating the Basic Structure."], "tamilScript": "நீதிபதிகள் நியமனத்தில் Collegium முறையின் வெளிப்படைத்தன்மை குறித்து விவாதம் எழுந்துள்ளது. மூத்த நீதிபதிகளைத் தவிர்க்கும்போது அதற்கான காரணங்களை எழுத்துப்பூர்வமாகப் பதிவு செய்ய வேண்டும் என வலியுறுத்தப்படுகிறது."}], "editorials": [{"title": "Reforming Judicial Appointments Without Compromising Independence", "source": "The Hindu", "thesis": "Written criteria, published MoP standards, and a permanent secretariat can cure Collegium opacity without inviting executive control.", "pro": ["Enhances public trust ('justice must be seen to be done').", "Reduces perceived arbitrariness in High Court elevations."], "counter": ["Excessive public disclosure of rejected candidates may harm judicial reputations."]}], "pib": [{"title": "Good Governance Day (December 25)", "ministry": "DARPG / Personnel", "summary": "Observed on the birth anniversary of former PM Atal Bihari Vajpayee to promote citizen-centric administration and digital service simplification."}], "dataPoints": [{"metric": "102nd Birth Anniversary", "context": "Atal Bihari Vajpayee's birth anniversary observed as Good Governance Day on Dec 25.", "gs": "GS-2"}], "vocab": [{"word": "Opacity", "meaning": "The state of being impenetrable to light or lacking transparency in decision-making.", "synonyms": ["Obscurity", "Murkiness", "Secrecy"], "antonyms": ["Transparency", "Clarity", "Openness"]}], "radar": [{"title": "Collegium & Judicial Reforms", "type": "recurrent", "days": 4, "angle": "GS-2 Polity: MoP finalisation, All-India Judicial Service, and Basic Structure."}], "audit": [{"flag": "Constitutional Basis Check", "detail": "Always clarify that the Collegium is a judicially evolved convention (Articles 124/217), not a constitutional body."}]}};
+    const STORAGE_KEY = "upsc_consolidator_db_v3";
+    const REV_KEY = "upsc_revised_ids_v3";
+    const IMP_KEY = "upsc_important_ids_v3";
+    const DATE_KEY = "upsc_current_date_v3";
+    const TAB_KEY = "upsc_active_tab_v3";
+    const MODE_KEY = "upsc_note_mode_v3";
+    const SPEEDS = [1, 1.25, 1.5, 2];
+
+    let db = {};
+    let revisedSet = new Set();
+    let importantSet = new Set();
+    let currentDate = "2026-12-26";
+    let activeTab = "notes";
+    let noteMode = "comprehensive"; // comprehensive | medium | important
+    let activeGs = "ALL";
+    let searchQuery = "";
+    let speedIdx = 0;
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        db = Object.assign({}, INITIAL_DB, saved || {});
+        revisedSet = new Set(JSON.parse(localStorage.getItem(REV_KEY) || "[]"));
+        importantSet = new Set(JSON.parse(localStorage.getItem(IMP_KEY) || "[]"));
+      } catch (e) {
+        db = Object.assign({}, INITIAL_DB);
+      }
+      const dates = Object.keys(db).sort().reverse();
+      const savedDate = localStorage.getItem(DATE_KEY);
+      currentDate = (savedDate && db[savedDate]) ? savedDate : (dates[0] || "2026-12-26");
+      activeTab = localStorage.getItem(TAB_KEY) || "notes";
+      noteMode = localStorage.getItem(MODE_KEY) || "comprehensive";
+
+      document.querySelectorAll(".tab-pill").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === activeTab);
+      });
+      document.getElementById("dateJumpInput").value = currentDate;
+
+      const theme = localStorage.getItem("upsc_theme") || "light";
+      document.documentElement.setAttribute("data-theme", theme);
+      const fs = localStorage.getItem("upsc_fontsize") || "15";
+      document.documentElement.style.setProperty("--font-size", fs + "px");
+      document.getElementById("fontSizeSlider").value = fs;
+      document.getElementById("fontSizeLabel").textContent = fs + "px";
+
+      document.getElementById("tgToken").value = localStorage.getItem("upsc_tg_token") || "";
+      document.getElementById("tgChatId").value = localStorage.getItem("upsc_tg_chat") || "";
+      document.getElementById("geminiKeyInput").value = localStorage.getItem("upsc_gemini_key") || "";
+      document.getElementById("geminiModelSelect").value = localStorage.getItem("upsc_gemini_model") || "gemini-4-hydrogen";
+      document.getElementById("uploadDate").value = new Date().toISOString().slice(0, 10);
+      updateTgDot();
+    }
+
+    function saveDb() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function saveRevised() {
+      localStorage.setItem(REV_KEY, JSON.stringify(Array.from(revisedSet)));
+    }
+    function saveImportant() {
+      localStorage.setItem(IMP_KEY, JSON.stringify(Array.from(importantSet)));
+    }
+    function setCurrentDate(dt) {
+      currentDate = dt;
+      localStorage.setItem(DATE_KEY, dt);
+      document.getElementById("dateJumpInput").value = dt;
+      renderDateSelector();
+      render();
+    }
+
+    function updateTgDot() {
+      const ok = !!(localStorage.getItem("upsc_tg_token") && localStorage.getItem("upsc_tg_chat"));
+      document.getElementById("tgDot").classList.toggle("connected", ok);
+    }
+
+    function renderDateSelector() {
+      const sel = document.getElementById("dateSelect");
+      sel.innerHTML = "";
+      Object.keys(db).sort().reverse().forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        if (d === currentDate) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function el(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function matchesSearch(text) {
+      if (!searchQuery) return true;
+      return String(text || "").toLowerCase().includes(searchQuery.toLowerCase());
+    }
+
+    function render() {
+      const main = document.getElementById("mainContent");
+      main.innerHTML = "";
+      const edition = db[currentDate];
+      if (!edition) return;
+
+      document.getElementById("gsChips").style.display =
+        (activeTab === "notes" || activeTab === "dataPoints") ? "flex" : "none";
+
+      // Core Thesis Banner
+      const thesis = el("div", "thesis-box");
+      thesis.appendChild(el("div", "thesis-label", "CORE THESIS • " + edition.date + " • " + (edition.sources || "")));
+      thesis.appendChild(el("div", "", edition.coreThesis || ""));
+      main.appendChild(thesis);
+
+      if (activeTab === "notes") renderNotes(main, edition.notes || []);
+      else if (activeTab === "editorials") renderEditorials(main, edition.editorials || []);
+      else if (activeTab === "pib") renderPib(main, edition.pib || []);
+      else if (activeTab === "dataPoints") renderData(main, edition.dataPoints || []);
+      else if (activeTab === "vocab") renderVocab(main, edition.vocab || []);
+      else if (activeTab === "radar") renderRadar(main, edition.radar || []);
+      else if (activeTab === "audit") renderAudit(main, edition.audit || []);
+    }
+
+    function renderNotes(container, notes) {
+      // 3-Tier Note Mode Bar
+      const modeBar = el("div", "mode-bar");
+      const modes = [
+        { id: "comprehensive", label: "1. Comprehensive\n(Hook + Bg)" },
+        { id: "medium", label: "2. Medium\nRevision" },
+        { id: "important", label: "3. Important\nRevision" }
+      ];
+      modes.forEach(m => {
+        const b = el("button", "mode-btn" + (noteMode === m.id ? " active" : ""), m.label);
+        b.onclick = () => {
+          noteMode = m.id;
+          localStorage.setItem(MODE_KEY, noteMode);
+          render();
+        };
+        modeBar.appendChild(b);
+      });
+      container.appendChild(modeBar);
+
+      let filtered = notes.filter(n => {
+        const gsOk = activeGs === "ALL" || n.gs === activeGs || (n.tags || []).includes(activeGs);
+        const qOk = matchesSearch(n.title + " " + n.background + " " + (n.points || []).join(" ") + " " + (n.prelimsHooks || []).join(" "));
+        return gsOk && qOk;
+      });
+
+      if (noteMode === "important") {
+        const starred = filtered.filter(n => importantSet.has(currentDate + "_" + n.id));
+        if (starred.length) {
+          filtered = starred;
+        } else {
+          const tip = el("div", "section-box", "⭐ Showing rapid-fire Important Revision (Prelims Hooks + top takeaway) for all notes. Tap '⭐ Important' on any card to pin only your priority topics here.");
+          container.appendChild(tip);
+        }
+      }
+
+      if (!filtered.length) {
+        container.appendChild(el("div", "card", "No matching notes for this filter."));
+        return;
+      }
+
+      filtered.forEach(n => {
+        const impKey = currentDate + "_" + n.id;
+        const isImp = importantSet.has(impKey);
+        const isRev = revisedSet.has(currentDate + "_" + n.id) || revisedSet.has(n.id);
+        const card = el("article", "card" + (isRev ? " revised" : "") + (isImp ? " important" : ""));
+        const hdr = el("div", "card-header");
+        hdr.appendChild(el("h2", "card-title", (isImp ? "⭐ " : "") + n.title));
+        card.appendChild(hdr);
+
+        const badges = el("div", "badges");
+        badges.appendChild(el("span", "badge", n.gs || "GS"));
+        (n.tags || []).forEach(t => badges.appendChild(el("span", "badge", t)));
+        card.appendChild(badges);
+
+        // Tier 1: Comprehensive shows Background + All Points + All Prelims Hooks
+        if (noteMode === "comprehensive" && n.background) {
+          const bg = el("div", "section-box");
+          bg.appendChild(el("span", "section-label", "News Background"));
+          bg.appendChild(el("div", "", n.background));
+          card.appendChild(bg);
+        }
+
+        // Tier 1 & 2: Points (Medium trims to top 2 crisp points; Important shows 1st key point only if no hooks)
+        if (n.points && n.points.length) {
+          if (noteMode === "comprehensive") {
+            const ul = el("ul", "clean-list");
+            n.points.forEach(p => ul.appendChild(el("li", "", p)));
+            card.appendChild(ul);
+          } else if (noteMode === "medium") {
+            const ul = el("ul", "clean-list");
+            n.points.slice(0, 2).forEach(p => ul.appendChild(el("li", "", p)));
+            card.appendChild(ul);
+          } else if (noteMode === "important") {
+            const ul = el("ul", "clean-list");
+            ul.appendChild(el("li", "", n.points[0]));
+            card.appendChild(ul);
+          }
+        }
+
+        // Prelims Hooks: shown in all 3 modes (highlighted in Important Revision)
+        if (n.prelimsHooks && n.prelimsHooks.length) {
+          const hk = el("div", "section-box hooks");
+          hk.appendChild(el("span", "section-label", noteMode === "important" ? "⚡ High-Yield Prelims Hooks" : "Prelims Hooks & Exam Traps"));
+          const ul = el("ul", "clean-list");
+          const hooksToShow = (noteMode === "medium") ? n.prelimsHooks.slice(0, 2) : n.prelimsHooks;
+          hooksToShow.forEach(h => ul.appendChild(el("li", "", h)));
+          hk.appendChild(ul);
+          card.appendChild(hk);
+        }
+
+        const acts = el("div", "card-actions");
+        const impBtn = el("button", "act-btn" + (isImp ? " starred" : ""), isImp ? "⭐ Important" : "☆ Important");
+        impBtn.onclick = () => {
+          if (importantSet.has(impKey)) importantSet.delete(impKey); else importantSet.add(impKey);
+          saveImportant();
+          render();
+        };
+        acts.appendChild(impBtn);
+
+        const revBtn = el("button", "act-btn" + (isRev ? " active" : ""), isRev ? "✓ Revised" : "Mark Revised");
+        revBtn.onclick = () => {
+          const rKey = currentDate + "_" + n.id;
+          if (revisedSet.has(rKey) || revisedSet.has(n.id)) { revisedSet.delete(rKey); revisedSet.delete(n.id); }
+          else revisedSet.add(rKey);
+          saveRevised();
+          render();
+        };
+        acts.appendChild(revBtn);
+
+        const audioBtn = el("button", "act-btn", "🎧 தமிழ்");
+        audioBtn.onclick = () => speakText(n.tamilScript || n.title, n.title);
+        acts.appendChild(audioBtn);
+
+        const tgBtn = el("button", "act-btn", "✈️ Telegram");
+        tgBtn.onclick = () => pushCardToTelegram("<b>" + escHtml(n.title) + "</b> (" + escHtml(n.gs) + ")\n\n" + (n.points || []).map(p => "• " + escHtml(p)).join("\n"));
+        acts.appendChild(tgBtn);
+
+        card.appendChild(acts);
+        container.appendChild(card);
+      });
+    }
+
+    function renderEditorials(container, items) {
+      items.filter(e => matchesSearch(e.title + " " + e.thesis)).forEach(e => {
+        const card = el("article", "card");
+        card.appendChild(el("h2", "card-title", e.title));
+        card.appendChild(el("div", "badges")).appendChild(el("span", "badge", e.source || "Editorial"));
+
+        const th = el("div", "section-box");
+        th.appendChild(el("span", "section-label", "Core Thesis"));
+        th.appendChild(el("div", "", e.thesis));
+        card.appendChild(th);
+
+        const pro = el("div", "section-box");
+        pro.appendChild(el("span", "section-label", "Arguments For / Way Forward"));
+        const ul1 = el("ul", "clean-list");
+        (e.pro || []).forEach(x => ul1.appendChild(el("li", "", x)));
+        pro.appendChild(ul1);
+        card.appendChild(pro);
+
+        const con = el("div", "section-box");
+        con.appendChild(el("span", "section-label", "Counter-Arguments / Challenges"));
+        const ul2 = el("ul", "clean-list");
+        (e.counter || []).forEach(x => ul2.appendChild(el("li", "", x)));
+        con.appendChild(ul2);
+        card.appendChild(con);
+
+        const acts = el("div", "card-actions");
+        const aBtn = el("button", "act-btn", "🎧 தமிழ்");
+        aBtn.onclick = () => speakText(e.tamilScript || e.thesis, e.title);
+        acts.appendChild(aBtn);
+        const tBtn = el("button", "act-btn", "✈️ Telegram");
+        tBtn.onclick = () => pushCardToTelegram("<b>Editorial: " + escHtml(e.title) + "</b>\n" + escHtml(e.thesis));
+        acts.appendChild(tBtn);
+        card.appendChild(acts);
+        container.appendChild(card);
+      });
+    }
+
+    function renderPib(container, items) {
+      items.filter(p => matchesSearch(p.title + " " + p.summary)).forEach(p => {
+        const card = el("article", "card");
+        card.appendChild(el("h2", "card-title", p.title));
+        const b = el("div", "badges");
+        b.appendChild(el("span", "badge", p.ministry || "PIB"));
+        card.appendChild(b);
+        card.appendChild(el("div", "", p.summary));
+        const acts = el("div", "card-actions");
+        const tBtn = el("button", "act-btn", "✈️ Telegram");
+        tBtn.onclick = () => pushCardToTelegram("<b>PIB: " + escHtml(p.title) + "</b>\n" + escHtml(p.summary));
+        acts.appendChild(tBtn);
+        card.appendChild(acts);
+        container.appendChild(card);
+      });
+    }
+
+    function renderData(container, items) {
+      items.filter(d => (activeGs === "ALL" || d.gs === activeGs) && matchesSearch(d.metric + " " + d.context)).forEach(d => {
+        const card = el("article", "card");
+        const hdr = el("div", "card-header");
+        hdr.appendChild(el("h2", "card-title", d.metric));
+        hdr.appendChild(el("span", "badge", d.gs || "GS"));
+        card.appendChild(hdr);
+        card.appendChild(el("div", "", d.context));
+        const acts = el("div", "card-actions");
+        const cp = el("button", "act-btn", "📋 Copy");
+        cp.onclick = () => { navigator.clipboard.writeText(d.metric + " — " + d.context); cp.textContent = "✓ Copied"; setTimeout(() => cp.textContent = "📋 Copy", 1200); };
+        acts.appendChild(cp);
+        card.appendChild(acts);
+        container.appendChild(card);
+      });
+    }
+
+    function renderVocab(container, items) {
+      items.filter(v => matchesSearch(v.word + " " + v.meaning)).forEach(v => {
+        const card = el("article", "card");
+        card.appendChild(el("h2", "card-title", v.word));
+        card.appendChild(el("div", "section-box", v.meaning));
+        const syn = el("div", "", "Synonyms: " + (v.synonyms || []).join(", "));
+        syn.style.fontSize = "13px";
+        syn.style.color = "var(--green)";
+        const ant = el("div", "", "Antonyms: " + (v.antonyms || []).join(", "));
+        ant.style.fontSize = "13px";
+        ant.style.color = "var(--red)";
+        card.appendChild(syn);
+        card.appendChild(ant);
+        container.appendChild(card);
+      });
+    }
+
+    function renderRadar(container, items) {
+      items.filter(r => matchesSearch(r.title + " " + r.angle)).forEach((r, idx) => {
+        const card = el("article", "card");
+        card.appendChild(el("h2", "card-title", r.title));
+        const b = el("div", "badges");
+        const isRec = r.type === "recurrent";
+        b.appendChild(el("span", "badge " + (isRec ? "rec" : "nonrec"), isRec ? ("🔥 Recurrent • " + r.days + " Days") : "⭐ Typical UPSC Topic"));
+        card.appendChild(b);
+        card.appendChild(el("div", "", r.angle));
+        if (isRec) {
+          const acts = el("div", "card-actions");
+          const inc = el("button", "act-btn", "+1 Day");
+          inc.onclick = () => { r.days = (r.days || 1) + 1; saveDb(); render(); };
+          acts.appendChild(inc);
+          card.appendChild(acts);
+        }
+        container.appendChild(card);
+      });
+    }
+
+    function renderAudit(container, items) {
+      items.filter(a => matchesSearch(a.flag + " " + a.detail)).forEach(a => {
+        const card = el("article", "card");
+        card.style.borderLeft = "4px solid var(--amber)";
+        card.appendChild(el("h2", "card-title", "⚠️ " + a.flag));
+        card.appendChild(el("div", "", a.detail));
+        container.appendChild(card);
+      });
+    }
+
+    /* Audio Engine (Tamil / English Web Speech with Speed Control) */
+    function speakText(text, label) {
+      if (!("speechSynthesis" in window)) {
+        document.getElementById("audioStatus").textContent = "Speech synthesis not supported in this browser.";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const isTamil = /[\u0B80-\u0BFF]/.test(text);
+      u.lang = isTamil ? "ta-IN" : "en-IN";
+      u.rate = SPEEDS[speedIdx];
+      document.getElementById("audioStatus").textContent = "🔊 Playing (" + SPEEDS[speedIdx] + "x): " + label;
+      u.onend = () => { document.getElementById("audioStatus").textContent = "🎧 தமிழ் Audio Ready"; };
+      window.speechSynthesis.speak(u);
+    }
+
+    /* Telegram Bot API (CORS-safe URLSearchParams POST) */
+    function escHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function sendTelegramMessage(htmlText, statusEl) {
+      const token = localStorage.getItem("upsc_tg_token");
+      const chatId = localStorage.getItem("upsc_tg_chat");
+      if (!token || !chatId) {
+        openModal("tgModal");
+        showStatus("tgStatus", "Please enter and save your Bot Token and Chat ID first.", "err");
+        return;
+      }
+      const chunks = [];
+      let rem = htmlText;
+      while (rem.length > 0) {
+        chunks.push(rem.slice(0, 3800));
+        rem = rem.slice(3800);
+      }
+      try {
+        if (statusEl) showStatus(statusEl, "Sending " + chunks.length + " message(s) to Telegram...", "info");
+        for (const chunk of chunks) {
+          const params = new URLSearchParams();
+          params.append("chat_id", chatId);
+          params.append("text", chunk);
+          params.append("parse_mode", "HTML");
+          const res = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+            method: "POST",
+            body: params
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.description || "Telegram API Error");
+          if (chunks.length > 1) await new Promise(r => setTimeout(r, 900));
+        }
+        if (statusEl) showStatus(statusEl, "✅ Sent to Telegram successfully!", "ok");
+        else alert("✅ Sent to Telegram!");
+      } catch (err) {
+        const msg = "Telegram send failed: " + err.message + ". Opening Telegram share fallback...";
+        if (statusEl) showStatus(statusEl, msg, "err");
+        else alert(msg);
+      }
+    }
+
+    function pushCardToTelegram(htmlText) {
+      sendTelegramMessage(htmlText, null);
+    }
+
+    /* Direct PDF/TXT Uploader + Gemini Extraction */
+    async function extractPdfText(file) {
+      if (file.name.toLowerCase().endsWith(".txt")) return await file.text();
+      if (typeof pdfjsLib === "undefined") throw new Error("PDF.js failed to load (offline?). Use Paste JSON instead.");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let text = "";
+      const maxPages = Math.min(pdf.numPages, 30);
+      for (let i = 1; i <= maxPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += "\n--- PAGE " + i + " ---\n" + content.items.map(it => it.str).join(" ");
+      }
+      return text;
+    }
+
+    const SCHEMA_PROMPT = `You are a senior UPSC CSE Prelims & Mains analyst. Extract an EXHAUSTIVE, high-yield study edition from this newspaper into a single valid JSON object (no markdown fences).
+MINIMUM REQUIREMENTS:
+- notes: 10 to 12 deeply enriched news items across GS-1, GS-2, GS-3, GS-4, and Prelims. Each item MUST have: a 2-3 sentence constitutional/statutory/historical "background", 3-4 substantive "points", 2-3 sharp "prelimsHooks" (exact articles, acts, bodies, geography, or UPSC traps), and a 2-sentence colloquial Tamil "tamilScript".
+- editorials: 3 to 4 major editorials/op-eds with clear "thesis", 3 "pro" points, 2 "counter" points, and a "tamilScript".
+- pib: 5 to 6 government/ministry/defence/environment updates.
+- dataPoints: 8 to 10 concrete statistics/indices for Mains answers.
+- vocab: 5 to 6 complex editorial words with "meaning", 3 "synonyms", and 3 "antonyms".
+- radar: 8 to 10 topics split between "recurrent" (ongoing multi-day issues) and "non-recurrent" (typical UPSC static/current favourites).
+- audit: 4 to 5 strict reviewer flags (missing counter-views, Prelims ministry/article traps, or overstatements).
+
+EXACT JSON SCHEMA:
+{
+  "date": "YYYY-MM-DD",
+  "sources": "The Hindu / Indian Express",
+  "coreThesis": "2-3 sentence daily thesis synthesizing the day's biggest themes",
+  "notes": [{"id":"n1","title":"","gs":"GS-2","tags":["Polity","Prelims"],"background":"","points":["..."],"prelimsHooks":["Hook 1","Hook 2"],"tamilScript":""}],
+  "editorials": [{"title":"","source":"","thesis":"","pro":["..."],"counter":["..."],"tamilScript":""}],
+  "pib": [{"title":"","ministry":"","summary":""}],
+  "dataPoints": [{"metric":"","context":"","gs":"GS-3"}],
+  "vocab": [{"word":"","meaning":"","synonyms":["..."],"antonyms":["..."]}],
+  "radar": [{"title":"","type":"recurrent","days":3,"angle":""}],
+  "audit": [{"flag":"","detail":""}]
+}`;
+
+    function showStatus(id, msg, type) {
+      const box = document.getElementById(id);
+      box.textContent = msg;
+      box.className = "status-banner show " + type;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    /* Wire Events */
+    document.getElementById("dateSelect").onchange = e => { setCurrentDate(e.target.value); };
+    document.getElementById("dateJumpInput").onchange = e => {
+      const picked = e.target.value;
+      if (!picked) return;
+      if (db[picked]) {
+        setCurrentDate(picked);
+      } else {
+        const available = Object.keys(db).sort().reverse();
+        const nearest = available.find(d => d <= picked) || available[0];
+        alert("No notes saved for " + picked + " yet.\nAvailable dates: " + available.join(", ") + "\n\nTip: Tap '+ Add' to upload a newspaper for " + picked + ".");
+        document.getElementById("dateJumpInput").value = currentDate;
+      }
+    };
+    document.getElementById("searchInput").oninput = e => { searchQuery = e.target.value; render(); };
+
+    document.querySelectorAll(".tab-pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        localStorage.setItem(TAB_KEY, activeTab);
+        render();
+      };
+    });
+
+    document.getElementById("pdfFileInput").onchange = e => {
+      const files = Array.from(e.target.files || []);
+      const prev = document.getElementById("fileListPreview");
+      if (!files.length) {
+        prev.textContent = "Tip: Select both The Hindu & Indian Express PDFs together to merge them into one edition.";
+      } else {
+        prev.textContent = "Selected (" + files.length + "): " + files.map(f => f.name).join(" + ");
+      }
+    };
+
+    document.getElementById("bgBannerClose").onclick = () => {
+      document.getElementById("bgBanner").classList.remove("show", "done", "err");
+    };
+
+    document.querySelectorAll("#gsChips .chip").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#gsChips .chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeGs = btn.dataset.gs;
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.onclick = () => closeModal(btn.dataset.close);
+    });
+
+    document.getElementById("openAddBtn").onclick = () => openModal("addModal");
+    document.getElementById("openTgBtn").onclick = () => openModal("tgModal");
+    document.getElementById("openSettingsBtn").onclick = () => openModal("settingsModal");
+    document.getElementById("focusBtn").onclick = () => document.body.classList.toggle("focus-mode");
+
+    document.querySelectorAll("[data-addtab]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-addtab]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["upload", "json", "manual"].forEach(k => {
+          document.getElementById("pane-" + k).style.display = (k === btn.dataset.addtab) ? "block" : "none";
+        });
+      };
+    });
+
+    document.getElementById("copySchemaBtn").onclick = () => {
+      navigator.clipboard.writeText(SCHEMA_PROMPT);
+      showStatus("addStatus", "✅ Schema prompt copied! Paste it with your PDF in Gemini chat.", "ok");
+    };
+
+    document.getElementById("importJsonBtn").onclick = () => {
+      try {
+        const raw = document.getElementById("jsonPasteArea").value.trim().replace(/^```json|```$/g, "");
+        const obj = JSON.parse(raw);
+        if (!obj.date) throw new Error("JSON must include a 'date' field (YYYY-MM-DD).");
+        db[obj.date] = obj;
+        saveDb();
+        setCurrentDate(obj.date);
+        showStatus("addStatus", "✅ Imported edition for " + obj.date + "!", "ok");
+        setTimeout(() => closeModal("addModal"), 900);
+      } catch (err) {
+        showStatus("addStatus", "Invalid JSON: " + err.message, "err");
+      }
+    };
+
+    document.getElementById("saveManualBtn").onclick = () => {
+      const title = document.getElementById("mTitle").value.trim();
+      if (!title) return showStatus("addStatus", "Please enter a headline.", "err");
+      const ed = db[currentDate];
+      ed.notes = ed.notes || [];
+      ed.notes.unshift({
+        id: "m_" + Date.now(),
+        title,
+        gs: document.getElementById("mGs").value,
+        tags: ["Manual"],
+        background: document.getElementById("mBg").value.trim(),
+        points: document.getElementById("mPts").value.split("\n").map(s => s.trim()).filter(Boolean),
+        prelimsHooks: document.getElementById("mHooks").value.split("\n").map(s => s.trim()).filter(Boolean)
+      });
+      saveDb();
+      render();
+      showStatus("addStatus", "✅ Added note to " + currentDate, "ok");
+      setTimeout(() => closeModal("addModal"), 700);
+    };
+
+    function playDoneChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate([120, 80, 180]);
+    }
+
+    function notifyCompletion(title, body) {
+      playDoneChime();
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification(title, { body }); } catch (e) {}
+      }
+    }
+
+    function setBgBanner(text, state, openDate) {
+      const b = document.getElementById("bgBanner");
+      const t = document.getElementById("bgBannerText");
+      const act = document.getElementById("bgBannerAction");
+      t.textContent = text;
+      b.className = "bg-banner show" + (state ? " " + state : "");
+      if (openDate) {
+        act.style.display = "inline-block";
+        act.textContent = "Open " + openDate;
+        act.onclick = () => {
+          setCurrentDate(openDate);
+          b.classList.remove("show", "done", "err");
+        };
+      } else {
+        act.style.display = "none";
+      }
+    }
+
+    /* IndexedDB Persistent Job Queue (Survives Refresh / App Kill / Screen Off) */
+    let isExtracting = false;
+    let wakeLockSentinel = null;
+
+    function openJobDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("upsc_jobs_db", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("jobs", { keyPath: "id" });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function savePendingJob(job) {
+      try {
+        const jdb = await openJobDb();
+        const tx = jdb.transaction("jobs", "readwrite");
+        tx.objectStore("jobs").put(job);
+      } catch (e) {}
+    }
+
+    async function getPendingJob() {
+      try {
+        const jdb = await openJobDb();
+        return await new Promise((resolve) => {
+          const req = jdb.transaction("jobs", "readonly").objectStore("jobs").get("active_job");
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+    async function clearPendingJob() {
+      try {
+        const jdb = await openJobDb();
+        jdb.transaction("jobs", "readwrite").objectStore("jobs").delete("active_job");
+      } catch (e) {}
+    }
+
+    async function acquireWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {}
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      if (isExtracting) {
+        e.preventDefault();
+        e.returnValue = "Extraction is still running. Refreshing will pause and auto-resume it.";
+      }
+    });
+
+    async function runGeminiJob(job) {
+      const apiKey = localStorage.getItem("upsc_gemini_key") || "";
+      if (!apiKey) {
+        setBgBanner("❌ Missing API Key for pending job (" + job.date + "). Open + Add to re-enter.", "err", null);
+        return;
+      }
+      isExtracting = true;
+      await acquireWakeLock();
+      setBgBanner("⏳ Extracting " + job.date + " (" + job.fileCount + " file(s)) via " + job.modelId + "...", "", null);
+
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(job.modelId) + ":generateContent?key=" + encodeURIComponent(apiKey), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: SCHEMA_PROMPT + "\nUse date: " + job.date + "\nConsolidate and deduplicate all provided newspapers into one rich edition.\n\nNEWSPAPER TEXT:\n" + job.combinedText }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        const json = await res.json();
+        const out = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!out) throw new Error(json.error?.message || "Empty response from Gemini API.");
+        const parsed = JSON.parse(out);
+        parsed.date = parsed.date || job.date;
+        parsed.sources = parsed.sources || job.sources;
+        db[parsed.date] = parsed;
+        saveDb();
+        await clearPendingJob();
+        renderDateSelector();
+
+        setBgBanner("✅ Ready! " + parsed.date + " (" + job.fileCount + " file(s)) extracted.", "done", parsed.date);
+        notifyCompletion("UPSC Notes Ready (" + parsed.date + ")", "Extracted " + (parsed.notes ? parsed.notes.length : 0) + " notes across all 7 tabs.");
+      } catch (err) {
+        setBgBanner("❌ Paused/Failed (" + job.date + "): " + err.message, "err", null);
+        const act = document.getElementById("bgBannerAction");
+        act.style.display = "inline-block";
+        act.textContent = "↻ Retry";
+        act.onclick = () => runGeminiJob(job);
+        notifyCompletion("UPSC Extraction Paused", "Tap Retry in the app to resume " + job.date + ".");
+      } finally {
+        isExtracting = false;
+        await releaseWakeLock();
+      }
+    }
+
+    document.getElementById("extractPdfBtn").onclick = async () => {
+      const files = Array.from(document.getElementById("pdfFileInput").files || []);
+      const apiKey = document.getElementById("geminiKeyInput").value.trim();
+      const dt = document.getElementById("uploadDate").value || new Date().toISOString().slice(0, 10);
+      if (!files.length) return showStatus("addStatus", "Please select one or more PDF/TXT files.", "err");
+      if (!apiKey) return showStatus("addStatus", "Enter a Gemini API key here, or use the 'Paste JSON' tab.", "err");
+
+      const modelId = document.getElementById("geminiModelSelect").value || "gemini-4-hydrogen";
+      localStorage.setItem("upsc_gemini_key", apiKey);
+      localStorage.setItem("upsc_gemini_model", modelId);
+
+      if ("Notification" in window && Notification.permission === "default") {
+        try { Notification.requestPermission(); } catch (e) {}
+      }
+
+      closeModal("addModal");
+      isExtracting = true;
+      await acquireWakeLock();
+      setBgBanner("⏳ Reading " + files.length + " file(s)...", "", null);
+
+      try {
+        let combinedText = "";
+        const perFileLimit = Math.floor(200000 / files.length);
+        for (let i = 0; i < files.length; i++) {
+          setBgBanner("⏳ Reading file " + (i + 1) + "/" + files.length + ": " + files[i].name + "...", "", null);
+          const txt = await extractPdfText(files[i]);
+          combinedText += "\n\n===== SOURCE FILE: " + files[i].name + " =====\n" + txt.slice(0, perFileLimit);
+        }
+
+        const job = {
+          id: "active_job",
+          date: dt,
+          sources: files.map(f => f.name).join(" + "),
+          fileCount: files.length,
+          modelId: modelId,
+          combinedText: combinedText,
+          createdAt: Date.now()
+        };
+        await savePendingJob(job);
+        await runGeminiJob(job);
+      } catch (err) {
+        isExtracting = false;
+        await releaseWakeLock();
+        setBgBanner("❌ PDF read failed: " + err.message, "err", null);
+      }
+    };
+
+    /* Telegram Modal Buttons */
+    document.getElementById("tgSaveBtn").onclick = () => {
+      localStorage.setItem("upsc_tg_token", document.getElementById("tgToken").value.trim());
+      localStorage.setItem("upsc_tg_chat", document.getElementById("tgChatId").value.trim());
+      updateTgDot();
+      showStatus("tgStatus", "✅ Saved locally in your browser.", "ok");
+    };
+    document.getElementById("tgClearBtn").onclick = () => {
+      localStorage.removeItem("upsc_tg_token");
+      localStorage.removeItem("upsc_tg_chat");
+      document.getElementById("tgToken").value = "";
+      document.getElementById("tgChatId").value = "";
+      updateTgDot();
+      showStatus("tgStatus", "Cleared Telegram settings.", "info");
+    };
+    document.getElementById("tgTestBtn").onclick = () => {
+      sendTelegramMessage("✅ <b>UPSC Consolidator Connected!</b>\nDate loaded: " + currentDate, "tgStatus");
+    };
+    document.getElementById("tgPushTabBtn").onclick = () => {
+      const ed = db[currentDate];
+      let msg = "<b>UPSC " + currentDate + " — " + activeTab.toUpperCase() + "</b>\n\n";
+      if (activeTab === "notes") msg += (ed.notes || []).map(n => "• <b>" + escHtml(n.title) + "</b> (" + n.gs + ")").join("\n");
+      else if (activeTab === "vocab") msg += (ed.vocab || []).map(v => "• <b>" + escHtml(v.word) + "</b>: " + escHtml(v.meaning)).join("\n");
+      else msg += escHtml(ed.coreThesis);
+      sendTelegramMessage(msg, "tgStatus");
+    };
+    document.getElementById("tgPushDayBtn").onclick = () => {
+      const ed = db[currentDate];
+      const msg = "<b>UPSC Daily Digest (" + currentDate + ")</b>\n" + escHtml(ed.coreThesis) + "\n\n<b>Top Headlines:</b>\n" +
+        (ed.notes || []).map((n, i) => (i + 1) + ". <b>" + escHtml(n.title) + "</b> [" + n.gs + "]").join("\n");
+      sendTelegramMessage(msg, "tgStatus");
+    };
+
+    /* Audio Controls */
+    document.getElementById("playAllAudioBtn").onclick = () => {
+      const ed = db[currentDate];
+      const script = (ed.notes || []).map(n => n.tamilScript || n.title).join(" ");
+      speakText(script, currentDate + " Full Tamil Briefing");
+    };
+    document.getElementById("stopAudioBtn").onclick = () => {
+      window.speechSynthesis.cancel();
+      document.getElementById("audioStatus").textContent = "🎧 தமிழ் Audio Stopped";
+    };
+    document.getElementById("speedBtn").onclick = () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      document.getElementById("speedBtn").textContent = SPEEDS[speedIdx] + "x";
+    };
+
+    /* Reader Settings */
+    document.querySelectorAll("[data-settheme]").forEach(btn => {
+      btn.onclick = () => {
+        const t = btn.dataset.settheme;
+        document.documentElement.setAttribute("data-theme", t);
+        localStorage.setItem("upsc_theme", t);
+      };
+    });
+    document.getElementById("fontSizeSlider").oninput = e => {
+      document.documentElement.style.setProperty("--font-size", e.target.value + "px");
+      document.getElementById("fontSizeLabel").textContent = e.target.value + "px";
+      localStorage.setItem("upsc_fontsize", e.target.value);
+    };
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "upsc_notes_backup_" + currentDate + ".json";
+      a.click();
+    };
+    document.getElementById("printBtn").onclick = () => { closeModal("settingsModal"); window.print(); };
+
+    loadState();
+    renderDateSelector();
+    render();
+    getPendingJob().then(job => {
+      if (job) {
+        setBgBanner("🔄 Resuming unfinished extraction for " + job.date + "...", "", null);
+        runGeminiJob(job);
+      }
+    });
+  </script>
+</body>
+</html>
